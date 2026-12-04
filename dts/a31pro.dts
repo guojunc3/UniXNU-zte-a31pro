@@ -1,0 +1,31 @@
+/dts-v1/;
+
+/include/ "sm8350.dtsi"
+
+/ {
+    model = "ZTE A31 Pro (A2022H / P875A02)";
+    compatible = "zte,a31pro", "qcom,sm8350";
+    #address-cells = <2>;
+    #size-cells = <2>;
+
+    /* Stage C (S-020): ONE contiguous DRAM bank for the ADT handoff.
+       The official converter (upstream/UniXNU/scripts/unixnu/devicetree.py:302-305)
+       requires exactly one enabled /memory node with exactly one reg tuple.
+       A31 Pro's OWN runtime FDT (board_fdt.dts.txt:25-29) has three tuples:
+         0x80000000 + 0x39700000   (low bank, 919 MiB)
+         0xc0000000 + 0x1c0000000  (main bank, 7 GiB)   <-- selected here
+         0xbbb00000 + 0x0          (zero-size trailing placeholder)
+       /proc/iomem (06_iomem.txt:355) ends System RAM at 0x27fffffff, i.e.
+       0xc0000000 + 0x1c0000000 = 0x280000000 minus one byte: exact match.
+       unit-name @c0000000 equals the reg's low 32-bit base (no dtc warning).
+       This is a DERIVED single-bank selection, NOT a verbatim multi-bank copy,
+       NOT the confirmed DRAM total (MemTotal 7370808 kB), and NOT
+       AGENTS.md section 9 Hardware Verified. The low bank and the 27
+       reserved-memory regions are documented in
+       reports/STAGE_C_MEMORY_DECISION.md and deferred to the UEFI memory map.
+       NEVER copy venus/haydn/SM8550 memory maps here (SM8350 != SM8550). */
+    memory@c0000000 {
+        device_type = "memory";
+        reg = <0x0 0xc0000000 0x1 0xc0000000>;
+    };
+};

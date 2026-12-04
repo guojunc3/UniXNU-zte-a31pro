@@ -1,0 +1,19 @@
+From: A31 Pro bring-up
+Subject: [PATCH] Register source crypto before IOKit platform UUID consumes SHA1
+
+The native-only image has no prelinked corecrypto to register g_crypto_funcs.
+PE_init_iokit invokes generatePlatformUUID before EARLY_BOOT dispatch, so the
+existing source provider entry at EARLY_BOOT is too late. SYSCTL/LAST runs
+in the bootstrap thread after sysctl registration, locks, VM and clocks, but
+before PE_init_iokit. Keep the complete provider POST, HMAC check and PRNG init.
+The XNU_SOURCE_CORECRYPTO14 guard continues to exclude this in prelinked mode.
+
+--- a/osfmk/prng/prng_random.c
++++ b/osfmk/prng/prng_random.c
+@@ -450,5 +450,5 @@ source_corecrypto14_bootstrap(void)
+ 		panic("source corecrypto initialization failed: %d", source_corecrypto14_status);
+ 	}
+ }
+-STARTUP(EARLY_BOOT, STARTUP_RANK_FIRST, source_corecrypto14_bootstrap);
++STARTUP(SYSCTL, STARTUP_RANK_LAST, source_corecrypto14_bootstrap);
+ #endif

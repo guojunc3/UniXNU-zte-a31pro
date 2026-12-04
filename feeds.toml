@@ -1,0 +1,10 @@
+# SM8350 shared support is vendored as a sibling directory so a hosted build
+# needs no second checkout (same pattern as UniXNU-haydn-iamojz/feeds.toml).
+# schema_version = 2 resolves `local` relative to THIS file (scripts/unixnu/feeds.py:42-46),
+# i.e. device/UniXNU-zte-a31pro/../UniXNU-sm8350-common -> device/UniXNU-sm8350-common.
+# When UniXNU-sm8350-common is published, replace with git + a reviewed 40-char commit
+# (docs/porting/soc-support.md). No pinned commit is required for a `local` source.
+[[source]]
+name = "sm8350"
+kind = "soc"
+local = "../UniXNU-sm8350-common"

@@ -1,0 +1,39 @@
+--- a/scripts/unixnu/devicetree.py
++++ b/scripts/unixnu/devicetree.py
+@@ -209,8 +209,23 @@
+ REFERENCES = {'interrupt-parent': None, 'iommus': '#iommu-cells', 'clocks': '#clock-cells'}
+ 
+ 
++def phandle(entry):
++    """Return the single valid FDT phandle alias value, or None."""
++    values = {entry.scalar(key) for key in ('phandle', 'linux,phandle') if key in entry.properties}
++    if not values:
++        return None
++    if len(values) != 1 or values & {0, 0xffffffff}:
++        raise Error(f'{entry.name}: phandle aliases must agree and be valid nonzero handles')
++    return values.pop()
++
++
+ def hardware_properties(entry, handles, base=0):
+     properties = []
++    handle = phandle(entry)
++    if handle is not None:
++        # IODTFindInterruptParent / AddPHandle resolve through AAPL,phandle,
++        # not the FDT spelling. Preserve the numerical identity for native consumers.
++        properties.append(('AAPL,phandle', struct.pack('<I', handle)))
+     for key, raw in entry.properties.items():
+         if key in STRINGS:
+             entry.strings(key)
+@@ -292,9 +307,9 @@
+     entries = list(root.walk())
+     handles = {}
+     for entry in entries:
+-        if 'phandle' in entry.properties:
+-            handle = entry.scalar('phandle')
+-            if not handle or handle in handles:
++        handle = phandle(entry)
++        if handle is not None:
++            if handle in handles:
+                 raise Error('FDT phandles must be unique and nonzero')
+             handles[handle] = entry
+     payload, platform = config.get('payload', {}), config.get('adt', {})

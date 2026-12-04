@@ -1,0 +1,16 @@
+# ZTE A31 Pro (P875A02) device XNU patch series (S-023; corrects S-022).
+# Same SoC (SM8350/Lahaina) as UniXNU-haydn-iamojz, DIFFERENT board: only
+# SoC-level mechanisms are reused; no haydn board config is imported.
+# These MUST apply AFTER the os-layer zzz-boot-progress.patch: its
+# pe_kprintf.c hunk inserts boot_progress_active(), which 0002 expects as
+# hunk context (upstream/UniXNU/patches/xnu/zzz-boot-progress.patch:115).
+# 0002 GENI UART 0x0098C000: this device runtime FDT
+#   device-dump/ondevice/round5/root/board_fdt.dts.txt:17746-17748 and :22.
+# 0004 depends on 0002 (qcom_geni_uart_putc / qg_write).
+# All 64 patches apply cleanly to xnu-10063.141.1;
+#   see reports/STAGE_F_XNU_APPLY_VERIFY.md.
+0001-sm8350-el1pcen-physical-timer.patch
+0002-sm8350-geni-uart-console.patch
+0003-sm8350-panic-psci-reset.patch
+0004-sm8350-framebuffer-console.patch
+0005-source-crypto-before-iokit.patch

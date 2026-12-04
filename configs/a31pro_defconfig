@@ -1,0 +1,43 @@
+# Kernel configuration: CONFIG_XNU_<NAME> becomes XNU_<NAME> for the kernel build script.
+# y and n are 1 and 0, a quoted string or a number is passed through, {tree} is the build tree.
+# Copied verbatim from examples/device/configs/example_defconfig (generic arm64 switches).
+CONFIG_XNU_SOURCE_CORECRYPTO14=y
+CONFIG_XNU_SOURCE_PTHREAD=y
+CONFIG_XNU_ARM_DT_PLATFORM=y
+CONFIG_XNU_ARMCPU=y
+# Security prelink is now device-proven through trust_cache_init and BSD entry.
+# Use only the original crypto provider; link the ABI-audited original PMGR bridge.
+CONFIG_XNU_CRYPTO_BOOTSTRAP="prelinked"
+CONFIG_XNU_SHENG_PMGR=y
+# S-049 DT panic region: without this, xnu's check_for_panic_log() uses the
+# BCM2837 (Raspberry Pi) PLATFORM_PANIC_LOG_PADDR=0x3c0fc000 at PE_create_console,
+# a physical address that does not exist on A31 Pro (SM8350) -> ml_io_map_wcomb maps
+# nothing valid -> 'ldr [x0]' Data Abort stalls right after the three color bars.
+# XNU_DT_PANIC_REGION=1 makes check_for_panic_log() read the panic region from the
+# device tree instead (A31 ADT has no 'pram', so it returns safely, no abort).
+CONFIG_XNU_DT_PANIC_REGION=y
+# S-119: arch:configs/common.config (shared by every arm64 device) sets
+# CONFIG_XNU_NATIVE_AES=y. That makes build-xnu-4k-baseline.sh force_load
+# build/software-aes/libSoftwareAES.a, whose 22 external absolute symbols come from
+# scripts/data/native-aes-original-bindings.S -- hard-coded ORIGINAL prelinked
+# kernelcache addresses (0xfffffff004a80xxx in __PLK_TEXT_EXEC, 0xfffffff006ae52d0
+# in __PRELINK_DATA). A --skip-prelink kernel has both segments at size 0, so all
+# 22 symbols are unmapped (the other three N_ABS entries are local BRK constants).
+# S-117 caught the first victim:
+# NativeAES::gMetaClass.superClassLink = 0xfffffff006ae52d0 made
+# OSMetaClass::postModLoad data-abort at i=169. Disabling it here (device layer,
+# no change to the shared arch fragment) drops the archive from the link entirely.
+# Config precedence: cmd_defconfig concatenates config_fragments FIRST and the
+# device defconfig LAST, and parse_config lets later lines win, so this overrides
+# the arch fragment. Re-enable only when a real aes-interface-audit.json exists.
+# CONFIG_XNU_NATIVE_AES is not set
+# Minimal bring-up uses RamBlock/VirtioMmioBlock, not UFS root.
+# CONFIG_XNU_NATIVE_UFS is not set
+# S-068: force_load the ABI-audited UFS block device. NativeA31Ufs is not the upstream
+# XNU_NATIVE_UFS backend -- it is our own IOBlockStorageDevice subclass whose 190-slot
+# vtable is re-pointed at the recorded one by scripts/bind-a31pro-storage.py, so the flag
+# that matters is the linker argument, not the upstream switch above. The gIOKernelConfigTables
+# personality that instantiates it is added by scripts/ufs_personality.py during the build.
+CONFIG_XNU_EXTRA_LD_ARCHIVES="-Wl,-force_load,{tree}/build/a31pro-ufs/libNativeA31Ufs.a"
+# Adreno 660 has no native Metal backend in UniXNU.
+# CONFIG_XNU_NATIVE_ADRENO is not set
